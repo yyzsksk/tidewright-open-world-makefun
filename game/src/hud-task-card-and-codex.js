@@ -5,6 +5,7 @@
 import { COUNTS, DISTRICTS, ERRANDS, LANDMARKS, NEIGHBOURS, TIDE_NAMES, TIDE_RULES } from "./world-data-districts-landmarks.js";
 import { panel } from "./route-ribbon-and-minimap.js";
 import { terrainLabel, tideSummary } from "./tide-rewrites-the-world.js";
+import { WEATHERS } from "./weather-and-coupled-flood.js";
 
 export function drawHud(ctx, state, view) {
   drawTitleCard(ctx, state);
@@ -26,11 +27,11 @@ function drawTitleCard(ctx, state) {
   ctx.fillText("🔔 TIDEWRIGHT", 30, 52);
   ctx.fillStyle = "#ffffff";
   ctx.font = "800 16.5px system-ui, sans-serif";
-  ctx.fillText("Ring a district bell: its roads become canals,", 30, 77);
-  ctx.fillText("its roofs become streets, its sunken doors open.", 30, 98);
+  ctx.fillText("The flood never leaves: ring a bell to move it —", 30, 77);
+  ctx.fillText("roads become canals, roofs become streets.", 30, 98);
   ctx.fillStyle = "#9fd8e8";
-  ctx.font = "800 13.5px system-ui, sans-serif";
-  ctx.fillText(`${COUNTS.districts} districts × 3 tides = ${COUNTS.tideStates} rewrites · ${COUNTS.landmarks} landmarks · ${COUNTS.errands} errands · ${COUNTS.vehicles} vehicles`, 30, 121);
+  ctx.font = "800 13px system-ui, sans-serif";
+  ctx.fillText(`${COUNTS.districts} districts × 3 tides × 4 weathers = ${COUNTS.worldStates} rewrites · ${COUNTS.landmarks} landmarks · ${COUNTS.errands} errands`, 30, 121);
   ctx.fillText(tideSummary(state.tides), 330, 52);
   ctx.restore();
 }
@@ -43,10 +44,11 @@ function drawTaskCard(ctx, state, view) {
   ctx.textAlign = "left";
   ctx.fillStyle = "#ffe9a8";
   ctx.font = "900 19px system-ui, sans-serif";
-  ctx.fillText(`📍 ${district.name} — ${TIDE_NAMES[tide]}`, 30, view.h - 116);
+  const sky = WEATHERS[state.weather[state.playerDistrict]];
+  ctx.fillText(`📍 ${district.name} — ${TIDE_NAMES[tide]} ${sky.icon} ${sky.name}`, 30, view.h - 116);
   ctx.fillStyle = "#bfe7ef";
   ctx.font = "700 14px system-ui, sans-serif";
-  ctx.fillText(TIDE_RULES[tide], 30, view.h - 94);
+  ctx.fillText(`${TIDE_RULES[tide]} · ${sky.effect}`, 30, view.h - 94);
   ctx.fillStyle = "#ffffff";
   ctx.font = "800 15.5px system-ui, sans-serif";
   if (state.activeErrand) {

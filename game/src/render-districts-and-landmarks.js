@@ -493,7 +493,7 @@ function drawPlayer(ctx, state, toScreen) {
   const bob = player.moving ? Math.abs(Math.sin(state.time * 9)) * 4 : Math.sin(state.time * 2) * 1.5;
   ctx.save();
   ctx.translate(s.x, s.y - bob);
-  ctx.scale(1.25, 1.25);
+  ctx.scale(1.58, 1.58);
   ctx.fillStyle = "rgba(16,42,52,0.35)";
   ctx.beginPath(); ctx.ellipse(0, 26 + bob, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
   // Cloak, scarf and a bell-keeper's hat: readable at thumbnail size.
@@ -538,9 +538,9 @@ function drawPlayer(ctx, state, toScreen) {
   const text = `🔔 YOU, THE TIDEWRIGHT${ride}`;
   const w = ctx.measureText(text).width + 20;
   ctx.fillStyle = "rgba(120,40,40,0.92)";
-  ctx.beginPath(); ctx.roundRect(s.x - w / 2, s.y - 92, w, 27, 9); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(s.x - w / 2, s.y - 112, w, 27, 9); ctx.fill();
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(text, s.x, s.y - 92 + 19);
+  ctx.fillText(text, s.x, s.y - 112 + 19);
   ctx.restore();
 }
 

@@ -3,6 +3,7 @@
 // the map always matches the world the bells have made.
 
 import { DISTRICTS, LANDMARKS, WORLD, districtOrigin } from "./world-data-districts-landmarks.js";
+import { WEATHERS } from "./weather-and-coupled-flood.js";
 
 const TIDE_FILL = ["#b08954", "#8fbf7f", "#3d7ea6"];
 
@@ -147,7 +148,8 @@ export function drawFullMap(ctx, state, width, height) {
     ctx.font = "900 19px system-ui, sans-serif";
     ctx.fillText(district.name.toUpperCase(), dx + 12, dy + 26);
     ctx.font = "800 13px system-ui, sans-serif";
-    ctx.fillText(["🌵 DRAINED — mud paths open", "🛒 STREET TIDE — carts fly", "⛵ FLOODED — canals & roofs"][state.tides[i]], dx + 12, dy + 47);
+    const sky = WEATHERS[state.weather[i]];
+    ctx.fillText(`${["🌵 DRAINED · mud+doors", "🛒 STREET · carts fly", "⛵ FLOODED · canals+roofs"][state.tides[i]]} · ${sky.icon} ${sky.name}`, dx + 12, dy + 47);
     ctx.font = "600 12px system-ui, sans-serif";
     ctx.fillText(district.trade, dx + 12, dy + dh - 12);
   });

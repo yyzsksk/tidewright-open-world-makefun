@@ -152,6 +152,8 @@ export const VEHICLES = Array.from({ length: 12 }, (_, i) => {
 export const COUNTS = {
   districts: DISTRICTS.length,
   tideStates: DISTRICTS.length * 3,
+  weathers: 4,
+  worldStates: DISTRICTS.length * 3 * 4,
   landmarks: LANDMARKS.length,
   errands: ERRANDS.length,
   neighbours: NEIGHBOURS.length,

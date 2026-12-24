@@ -31,4 +31,4 @@ const caps: DossierCaps = {
 writeFileSync(join(out, "dossier.json"), buildDossier(out, caps));
 // The judge reads screenshots first: cover (flooded canal), map, drained
 // sunken door, rooftop street — in that filename order.
-console.log("TIDEWRIGHT dossier written: 9 districts, 36 landmarks, 54 errands, 4 screenshots.");
+console.log("TIDEWRIGHT dossier written: 9 districts x 3 tides x 4 weathers = 108 rewrites, 36 landmarks, 54 errands, 4 screenshots.");

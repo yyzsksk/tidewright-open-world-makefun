@@ -2,7 +2,8 @@
 // districts that rewrite themselves. Keyboard and mouse, no network, no assets.
 
 import { DISTRICTS, ERRANDS, LANDMARKS, NEIGHBOURS, TIDE_NAMES, VEHICLES, WORLD, districtAt, districtOrigin } from "./world-data-districts-landmarks.js";
-import { createTides, ringBell, speedFactor, terrainAt } from "./tide-rewrites-the-world.js";
+import { createTides, speedFactor, terrainAt } from "./tide-rewrites-the-world.js";
+import { WEATHERS, createWeather, drawWeatherOverlay, eastNeighbour, ringBellAndMoveTheFlood, weatherSpeedFactor } from "./weather-and-coupled-flood.js";
 import { avenueRoute, drawFullMap, drawMinimap, drawRouteRibbon } from "./route-ribbon-and-minimap.js";
 import { buildDecor, drawWorld } from "./render-districts-and-landmarks.js";
 import { drawHud, errandBrief } from "./hud-task-card-and-codex.js";
@@ -16,6 +17,7 @@ const shot = params.get("shot");
 const state = {
   time: 0,
   tides: createTides(),
+  weather: createWeather(),
   decor: buildDecor(),
   vehicles: VEHICLES.map((v) => ({ ...v })),
   npcs: NEIGHBOURS.map((n, i) => {
@@ -145,17 +147,22 @@ function nextErrand() {
 // ---- interactions ----
 function ringNearestBell(landmark) {
   const district = landmark.district;
-  const tide = ringBell(state.tides, district);
+  // The flood never leaves the city: this district rises, the east falls.
+  const moved = ringBellAndMoveTheFlood(state.tides, state.weather, district);
   bellSound(district);
+  bellSound(moved.neighbour);
   burst(landmark.x, landmark.y - 120, "#ffd166", 3, true);
   burst(landmark.x, landmark.y - 60, "#ffe9a8", 26);
+  const here = DISTRICTS[district].name;
+  const there = DISTRICTS[moved.neighbour].name;
   const lines = [
-    `${DISTRICTS[district].name} drains: mud paths and sunken doors open.`,
-    `${DISTRICTS[district].name} settles to street tide: carts fly.`,
-    `${DISTRICTS[district].name} floods: roads become canals, roofs become streets.`,
+    `${here} drains — its water went east: ${there} is now ${TIDE_NAMES[moved.neighbourTide]}.`,
+    `${here} settles to street tide — ${there} falls to ${TIDE_NAMES[moved.neighbourTide]}.`,
+    `${here} floods: roads become canals, roofs become streets — ${there} drops to ${TIDE_NAMES[moved.neighbourTide]}.`,
   ];
-  banner(`🔔 ${landmark.name} — ${TIDE_NAMES[tide]}`, lines[tide], 4.4);
-  statusEl.textContent = lines[tide];
+  banner(`🔔 ${landmark.name} — ${TIDE_NAMES[moved.tide]} ${moved.weather.icon}`,
+    `${lines[moved.tide]} Sky: ${moved.weather.name} — ${moved.weather.effect}.`, 4.8);
+  statusEl.textContent = lines[moved.tide];
 }
 function tryDeliver() {
   if (state.activeErrand === null) return false;
@@ -274,7 +281,9 @@ function update(dt) {
     player.faceX = dx;
     player.faceY = dy;
     const hurry = state.keys.has("shift") ? 1.45 : 1;
-    const speed = 248 * speedFactor(state.playerTerrain, player.vehicleKind || "foot") * hurry;
+    const sky = WEATHERS[state.weather[state.playerDistrict]].kind;
+    const speed = 248 * speedFactor(state.playerTerrain, player.vehicleKind || "foot")
+      * weatherSpeedFactor(sky, player.vehicleKind || "foot", state.playerTerrain.kind) * hurry;
     player.x = Math.max(26, Math.min(WORLD.w - 26, player.x + dx * speed * dt));
     player.y = Math.max(26, Math.min(WORLD.h - 26, player.y + dy * speed * dt));
     if (player.vehicle !== null) {
@@ -318,7 +327,8 @@ function update(dt) {
       crab.x += crab.vx * dt;
       crab.y += crab.vy * dt;
       crab.vx *= 0.9; crab.vy *= 0.9;
-    } else if (d < 260 && state.tides[districtAt(crab.x, crab.y)] !== 2) {
+    } else if (d < 260 && state.tides[districtAt(crab.x, crab.y)] !== 2
+      && WEATHERS[state.weather[districtAt(crab.x, crab.y)]].kind !== "fog") {
       crab.x += ((player.x - crab.x) / (d || 1)) * 74 * dt;
       crab.y += ((player.y - crab.y) / (d || 1)) * 74 * dt;
     } else {
@@ -378,7 +388,7 @@ function updatePrompt() {
   }
   const bell = nearest(LANDMARKS, 125, (l) => l.isBell);
   if (bell) {
-    state.prompt = `E — ring ${bell.name}: ${DISTRICTS[bell.district].name} ${TIDE_NAMES[state.tides[bell.district]]} → ${TIDE_NAMES[(state.tides[bell.district] + 1) % 3]}`;
+    state.prompt = `E — ring ${bell.name}: ${DISTRICTS[bell.district].name} rises to ${TIDE_NAMES[(state.tides[bell.district] + 1) % 3]}, ${DISTRICTS[eastNeighbour(bell.district)].name} falls`;
     return;
   }
   const npc = nearest(state.npcs, 82);
@@ -400,13 +410,14 @@ function stageShot(name) {
   };
   if (name === "cover") {
     state.tides[4] = 2;
+    state.weather[4] = 1; // rain: canals swell, the skiff flies
     state.activeErrand = ERRANDS.find((e) => LANDMARKS[e.landmark].name === "Kite Bell").id;
-    rideAt("skiff", 1350, 1035, Math.PI / 2);
+    rideAt("skiff", 1350, 1045, Math.PI / 2);
     player.faceX = 0.4;
-    state.cam = { x: 1350, y: 965, zoom: 0.82 };
+    state.cam = { x: 1342, y: 985, zoom: 1.0 };
     [16, 17, 19, 13, 10].forEach((id) => state.discovered.add(id));
-    banner("🔔 RING THE BELL — THE DISTRICT REWRITES ITSELF",
-      "Nine-Bell Court is FLOODED: its avenue is a canal, its roofs are streets", 999);
+    banner("🔔 THE FLOOD NEVER LEAVES — RING TO MOVE IT",
+      "Nine-Bell Court FLOODED in the rain: avenue is a canal, roofs are streets, Glasshouse Rows fell", 999);
   } else if (name === "map") {
     state.activeErrand = ERRANDS.find((e) => LANDMARKS[e.landmark].name === "Sunken Reading Room").id;
     player.x = 1350; player.y = 900;
@@ -415,6 +426,7 @@ function stageShot(name) {
     [16, 17, 19, 0, 4, 8, 24, 28].forEach((id) => state.discovered.add(id));
   } else if (name === "drained") {
     state.tides[6] = 0;
+    state.weather[6] = 0; // hard sun on the mud
     const room = LANDMARKS.find((l) => l.name === "Sunken Reading Room");
     state.activeErrand = ERRANDS.find((e) => e.landmark === room.id).id;
     player.x = room.x + 170;
@@ -428,6 +440,7 @@ function stageShot(name) {
       "Mudlibrary at low tide: the Reading Room only receives parcels now", 999);
   } else if (name === "roof") {
     state.tides[5] = 2;
+    state.weather[5] = 2; // wind: the kite soars
     const dome = LANDMARKS.find((l) => l.name === "Melon Dome");
     state.activeErrand = ERRANDS.find((e) => e.landmark === dome.id).id;
     const origin = districtOrigin(5);
@@ -435,8 +448,8 @@ function stageShot(name) {
     player.faceX = 1;
     state.cam = { x: origin.x + 430, y: origin.y + 215, zoom: 0.98 };
     [20, 21, 23, 16].forEach((id) => state.discovered.add(id));
-    banner("⛵ FLOODED — ROOFS BECOME STREETS",
-      "Glasshouse Rows by kite glider, over the rooftop plank street", 999);
+    banner("🌬️ WIND OVER A FLOODED DISTRICT — ROOFS ARE STREETS",
+      "Glasshouse Rows by kite glider: wind makes the rooftop plank street a highway", 999);
   }
   state.playerDistrict = districtAt(player.x, player.y);
   state.lastDistrict = state.playerDistrict;
@@ -470,6 +483,7 @@ function frame(now) {
   ctx.fillRect(0, 0, view.w, view.h);
   const toScreen = drawWorld(ctx, state, state.cam, view);
   drawRouteRibbon(ctx, state.route, state.time, toScreen);
+  drawWeatherOverlay(ctx, state, view);
   // Edge arrow toward the errand when it is off-screen.
   const landmark = activeLandmark();
   if (landmark && !state.showMap) {
